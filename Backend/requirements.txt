@@ -1,6 +1,6 @@
 bcrypt
 python-multipart
-pymysql
+psycopg2-binary
 uvicorn
 scikit-learn==1.7.2
 fastapi==0.135.1
