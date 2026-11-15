@@ -194,4 +194,4 @@ def reset_password(data: schemas.PasswordReset, db: Session = Depends(get_db)):
 def keep_alive():
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
-    return {"status": "Sukses", "pesan": "Hugging Face dan Aiven tetap aktif"}
+    return {"status": "Sukses", "pesan": "API Hugging Face dan Database Supabase tetap aktif"}
