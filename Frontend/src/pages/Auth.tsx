@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Heart, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Heart, Eye, EyeOff, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { setCurrentUser } from '@/lib/store';
 import axios from 'axios';
 
@@ -8,20 +8,32 @@ import kardiokuLogo from '@/assets/kardioku_logo.png';
 
 interface AuthProps {
   onAuthenticated: () => void;
+  onBackToLanding: () => void; // Prop baru untuk kembali ke Landing Page
 }
 
-// Tambahan mode 'forgot-password'
 type AuthMode = 'login' | 'register' | 'forgot-password';
 
-export default function Auth({ onAuthenticated }: AuthProps) {
+export default function Auth({ onAuthenticated, onBackToLanding }: AuthProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [konfirmasi, setKonfirmasi] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [successMsg, setSuccessMsg] = useState(''); // Untuk pesan sukses reset password
+  const [successMsg, setSuccessMsg] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Sinkronisasi tombol kembali browser agar tidak menutup tab/aplikasi
+  useEffect(() => {
+    window.history.pushState({ page: 'auth' }, '', '');
+    const handlePopState = () => {
+      onBackToLanding();
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [onBackToLanding]);
 
   const switchMode = (m: AuthMode) => {
     setMode(m);
@@ -38,12 +50,9 @@ export default function Auth({ onAuthenticated }: AuthProps) {
     setSuccessMsg('');
     setLoading(true);
 
-    // 1. OTOMATIS UBAH USERNAME JADI HURUF KECIL SEMUA (Case Insensitive)
     const finalUsername = username.toLowerCase();
 
-    // 2. LOGIKA VALIDASI KETAT (Hanya untuk Buat Akun & Lupa Sandi)
     if (mode === 'register' || mode === 'forgot-password') {
-      // Cek Username: Hanya boleh huruf (a-z) dan angka (0-9), tanpa simbol/spasi
       const usernameRegex = /^[a-z0-9]+$/;
       if (!usernameRegex.test(finalUsername)) {
         setError('Nama pengguna hanya boleh berisi huruf dan angka (tanpa spasi atau simbol).');
@@ -51,7 +60,6 @@ export default function Auth({ onAuthenticated }: AuthProps) {
         return;
       }
 
-      // Cek Password: Min 8 char, ada huruf besar, huruf kecil, angka, dan simbol
       const passwordRegex = /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}/;
       if (!passwordRegex.test(password)) {
         setError('Kata sandi min. 8 karakter, wajib mengandung huruf besar, huruf kecil, angka, dan simbol khusus (!@#$%).');
@@ -68,7 +76,6 @@ export default function Auth({ onAuthenticated }: AuthProps) {
 
     try {
       if (mode === 'login') {
-        // --- PROSES LOGIN (TIDAK CEK REGEX PASSWORD, BEBAS PAKAI AKUN LAMA) ---
         const response = await axios.post('https://allestyo-api-kardioku.hf.space/login', {
           nama_pengguna: finalUsername,
           kata_sandi: password
@@ -93,7 +100,6 @@ export default function Auth({ onAuthenticated }: AuthProps) {
         }
 
       } else if (mode === 'register') {
-        // --- PROSES BUAT AKUN ---
         const response = await axios.post('https://allestyo-api-kardioku.hf.space/register', {
           nama_pengguna: finalUsername,
           email: `${finalUsername}@kardioku.com`, 
@@ -123,7 +129,6 @@ export default function Auth({ onAuthenticated }: AuthProps) {
         }
 
       } else if (mode === 'forgot-password') {
-        // --- PROSES LUPA KATA SANDI (RESET) ---
         const response = await axios.put('https://allestyo-api-kardioku.hf.space/reset_password', {
           nama_pengguna: finalUsername,
           kata_sandi_baru: password
@@ -131,11 +136,9 @@ export default function Auth({ onAuthenticated }: AuthProps) {
 
         if (response.data.status === 'Sukses') {
           setSuccessMsg(response.data.pesan);
-          // Bersihkan form setelah sukses reset
           setUsername('');
           setPassword('');
           setKonfirmasi('');
-          // Pindah ke mode login setelah 2 detik
           setTimeout(() => switchMode('login'), 2000);
         } else {
           setError(response.data.pesan || 'Gagal mereset kata sandi.');
@@ -151,7 +154,19 @@ export default function Auth({ onAuthenticated }: AuthProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-secondary via-background to-secondary p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-secondary via-background to-secondary p-4 relative">
+      
+      {/* TOMBOL KEMBALI KE BERANDA DI POJOK KIRI ATAS */}
+      <div className="absolute top-6 left-6 z-10">
+        <button
+          onClick={onBackToLanding}
+          className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-card border border-border/60 text-foreground hover:bg-secondary/80 transition-all flex items-center gap-2 shadow-sm"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Kembali ke Beranda
+        </button>
+      </div>
+
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full opacity-10"
           style={{ background: 'radial-gradient(circle, hsl(var(--primary-glow)), transparent)' }} />
@@ -159,7 +174,7 @@ export default function Auth({ onAuthenticated }: AuthProps) {
           style={{ background: 'radial-gradient(circle, hsl(var(--accent)), transparent)' }} />
       </div>
 
-      <div className="w-full max-w-md relative">
+      <div className="w-full max-w-md relative mt-12 sm:mt-0">
         
         {/* Logo Section */}
         <div className="text-center mb-8 animate-fade-in-up">
@@ -194,7 +209,6 @@ export default function Auth({ onAuthenticated }: AuthProps) {
                 <label className="text-sm font-semibold text-foreground">
                   {mode === 'forgot-password' ? 'Kata Sandi Baru' : 'Kata Sandi'}
                 </label>
-                {/* TOMBOL LUPA SANDI (Hanya muncul di mode Login) */}
                 {mode === 'login' && (
                   <button type="button" onClick={() => switchMode('forgot-password')} className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors">
                     Lupa Kata Sandi?
@@ -220,7 +234,6 @@ export default function Auth({ onAuthenticated }: AuthProps) {
               </div>
             )}
 
-            {/* Pesan Error / Sukses */}
             {error && (
               <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm font-medium animate-fade-in-up">{error}</div>
             )}

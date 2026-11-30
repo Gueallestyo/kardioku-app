@@ -426,7 +426,7 @@ export default function Dashboard({ user, onLogout }: Props) {
             <span>End-to-End Encrypted</span>
           </div>
           <span className="text-border">|</span>
-          <span>© 2026 Kardioku App - All Rights Reserved</span>
+          <span>© 2026 Kardioku</span>
         </div>
       </footer>
 

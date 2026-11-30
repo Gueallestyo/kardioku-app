@@ -3,10 +3,13 @@
 export interface UserProfile {
   username: string;
   password: string;
+  nama_lengkap?: string;
+  email?: string;
   umur: number;
-  jenisKelamin: 'Pria' | 'Wanita';
-  tinggiBadan: number;
-  beratBadan: number;
+  jenis_kelamin?: 'Pria' | 'Wanita';
+  jenisKelamin?: 'Pria' | 'Wanita';
+  tinggiBadan?: number;
+  beratBadan?: number;
   isGoogleUser?: boolean;
 }
 
@@ -44,6 +47,18 @@ export function saveUser(profile: UserProfile) {
   localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
 }
 
+// FUNGSI BARU: REGISTER USER YANG DIPERLUKAN OLEH Auth.tsx
+export function registerUser(profile: UserProfile): boolean {
+  const users = getUsers();
+  // Cek apakah username sudah terdaftar
+  if (users[profile.username]) {
+    return false; // Gagal karena username sudah ada
+  }
+  users[profile.username] = profile;
+  localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+  return true;
+}
+
 export function loginUser(username: string, password: string): UserProfile | null {
   const users = getUsers();
   const user = users[username];
@@ -73,17 +88,14 @@ export function updateUserProfile(username: string, profile: Partial<UserProfile
   }
 }
 
-// FUNGSI BARU: SAPU BERSIH AKUN PERMANEN
+// SAPU BERSIH AKUN PERMANEN
 export function deleteUserAccount(username: string) {
-  // 1. Hapus kredensial dari daftar user
   const users = getUsers();
   if (users[username]) {
     delete users[username];
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
   }
-  // 2. Hapus seluruh data riwayat pemeriksaan user tersebut
   localStorage.removeItem(`${STORAGE_KEYS.ASSESSMENTS}_${username}`);
-  // 3. Hapus sesi login yang sedang aktif
   localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
 }
 

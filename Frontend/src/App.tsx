@@ -1,7 +1,12 @@
 import { useState, useEffect } from 'react';
+import Index from './pages/Index';
 import Auth from './pages/Auth';
 import Onboarding from './pages/Onboarding';
 import Dashboard from './pages/Dashboard';
+import Tentang from './pages/Tentang';
+import KebijakanPrivasi from './pages/KebijakanPrivasi';
+import SyaratKetentuan from './pages/SyaratKetentuan';
+import Edukasi from './pages/Edukasi';
 import { getCurrentUser, setCurrentUser, UserProfile } from './lib/store';
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -11,8 +16,21 @@ import kardiokuLogoHati from '@/assets/kardio_logo.png';
 import OneSignal from 'react-onesignal';
 
 const queryClient = new QueryClient();
+const SPLASH_SESSION_KEY = 'kardioku_splash_shown';
 
-type AppScreen = 'auth' | 'onboarding' | 'dashboard';
+type AppScreen = 'landing' | 'auth' | 'onboarding' | 'dashboard' | 'tentang' | 'privasi' | 'syarat' | 'edukasi';
+
+function shouldDisplaySplash(): boolean {
+  try {
+    if (sessionStorage.getItem(SPLASH_SESSION_KEY) === 'true') {
+      return false;
+    }
+    sessionStorage.setItem(SPLASH_SESSION_KEY, 'true');
+    return true;
+  } catch {
+    return true;
+  }
+}
 
 export default function App() {
   useEffect(() => {
@@ -23,15 +41,14 @@ export default function App() {
       document.documentElement.classList.remove('dark');
     }
     OneSignal.init({
-    appId: "3b19f501-d74d-42f5-a41c-aff4fce9ceeb",
-    allowLocalhostAsSecureOrigin: true 
-  });
+      appId: "3b19f501-d74d-42f5-a41c-aff4fce9ceeb",
+      allowLocalhostAsSecureOrigin: true 
+    });
   }, []);
 
-  const [screen, setScreen] = useState<AppScreen>('auth');
+  const [screen, setScreen] = useState<AppScreen>('landing');
   const [user, setUser] = useState<UserProfile | null>(null);
-  
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState<boolean>(() => shouldDisplaySplash());
 
   useEffect(() => {
     const current = getCurrentUser();
@@ -39,21 +56,23 @@ export default function App() {
       if (!current.umur || current.umur === 0) {
         setCurrentUser(null);
         setUser(null);
-        setScreen('auth');
+        setScreen('landing');
       } else {
         setUser(current);
         setScreen('dashboard');
       }
     } else {
-      setScreen('auth');
+      setScreen('landing');
     }
+
+    if (!showSplash) return;
 
     const splashTimer = setTimeout(() => {
       setShowSplash(false);
     }, 2500);
 
     return () => clearTimeout(splashTimer);
-  }, []);
+  }, [showSplash]);
 
   const handleAuthenticated = () => {
     const current = getCurrentUser();
@@ -75,7 +94,12 @@ export default function App() {
   const handleLogout = () => {
     setCurrentUser(null);
     setUser(null);
-    setScreen('auth');
+    try {
+      sessionStorage.removeItem(SPLASH_SESSION_KEY);
+    } catch {
+      // Abaikan jika sessionStorage tidak tersedia
+    }
+    setScreen('landing');
   };
 
   return (
@@ -87,13 +111,11 @@ export default function App() {
         {showSplash ? (
           <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-secondary via-background to-secondary">
             <div className="flex flex-col items-center animate-fade-in-up">
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-[2rem] overflow-hidden shadow-2xl border border-primary/20 bg-background flex items-center justify-center mb-6">
-                <img src={kardiokuLogoHati} alt="Kardioku Logo" className="w-full h-full object-cover animate-pulse" />
-              </div>
-              <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight mb-4">
-                <span className="text-[#0c82a3]">Kardio</span>
-                <span className="text-[#ff4b6a]">ku</span>
-              </h1>
+              <img
+                src={kardiokuLogoHati}
+                alt="Kardioku Logo"
+                className="w-28 h-28 sm:w-32 sm:h-32 object-contain animate-pulse mb-6 select-none"
+              />
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-[#0c82a3] animate-bounce" style={{ animationDelay: '0ms' }} />
                 <div className="w-2 h-2 rounded-full bg-[#ff4b6a] animate-bounce" style={{ animationDelay: '150ms' }} />
@@ -103,13 +125,67 @@ export default function App() {
           </div>
         ) : (
           <div className="animate-fade-in">
-            {screen === 'auth' && (
-              <Auth onAuthenticated={handleAuthenticated} />
+            {screen === 'landing' && (
+              <Index 
+                onNavigateToAuth={() => setScreen('auth')} 
+                onNavigateToTentang={() => setScreen('tentang')}
+                onNavigateToPrivasi={() => setScreen('privasi')}
+                onNavigateToSyarat={() => setScreen('syarat')}
+                onNavigateToEdukasi={() => setScreen('edukasi')}
+              />
             )}
-            {/* Mengirimkan fungsi handleLogout ke Onboarding sebagai 'onCancel' */}
+
+            {screen === 'edukasi' && (
+              <Edukasi
+                onBackToLanding={() => setScreen('landing')}
+                onNavigateToAuth={() => setScreen('auth')}
+                onNavigateToTentang={() => setScreen('tentang')}
+                onNavigateToPrivasi={() => setScreen('privasi')}
+                onNavigateToSyarat={() => setScreen('syarat')}
+              />
+            )}
+
+            {screen === 'tentang' && (
+              <Tentang 
+                onBackToLanding={() => setScreen('landing')}
+                onNavigateToAuth={() => setScreen('auth')}
+                onNavigateToPrivasi={() => setScreen('privasi')}
+                onNavigateToSyarat={() => setScreen('syarat')}
+                onNavigateToEdukasi={() => setScreen('edukasi')}
+              />
+            )}
+
+            {screen === 'privasi' && (
+              <KebijakanPrivasi
+                onBackToLanding={() => setScreen('landing')}
+                onNavigateToAuth={() => setScreen('auth')}
+                onNavigateToTentang={() => setScreen('tentang')}
+                onNavigateToSyarat={() => setScreen('syarat')}
+                onNavigateToEdukasi={() => setScreen('edukasi')}
+              />
+            )}
+
+            {screen === 'syarat' && (
+              <SyaratKetentuan
+                onBackToLanding={() => setScreen('landing')}
+                onNavigateToAuth={() => setScreen('auth')}
+                onNavigateToTentang={() => setScreen('tentang')}
+                onNavigateToPrivasi={() => setScreen('privasi')}
+                onNavigateToEdukasi={() => setScreen('edukasi')}
+              />
+            )}
+
+            {screen === 'auth' && (
+              <Auth 
+                onAuthenticated={handleAuthenticated} 
+                onBackToLanding={() => setScreen('landing')} 
+              />
+            )}
+
             {screen === 'onboarding' && user && (
               <Onboarding user={user} onComplete={handleOnboardingComplete} onCancel={handleLogout} />
             )}
+
             {screen === 'dashboard' && user && (
               <Dashboard user={user} onLogout={handleLogout} />
             )}
